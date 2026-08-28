@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WhatsApp</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/simple-peer@9.11.1/simplepeer.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Helvetica Neue, Helvetica, Lucida Grande, Arial, sans-serif; }
+        body { background-color: #d1d7db; height: 100vh; overflow: hidden; }
+        .app { display: flex; height: 100%; }
+        .sidebar { width: 30%; min-width: 350px; max-width: 450px; background: #fff; display: flex; flex-direction: column; border-right: 1px solid #d1d7db; }
+        .side-header { background-color: #f0f2f5; height: 59px; padding: 0 15px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #f0f2f5; }
+        .profile-pic { width: 40px; height: 40px; border-radius: 50%; background: #ccc; display: flex; justify-content: center; align-items: center; color: white; cursor: pointer; }
+        .side-icons { display: flex; gap: 25px; color: #54656f; font-size: 22px; cursor: pointer; position: relative; }
+        .dropdown { display: none; position: absolute; top: 35px; right: 0; background: #fff; box-shadow: 0 2px 5px rgba(0,0,0,0.2); border-radius: 5px; width: 220px; z-index: 100; padding: 5px 0; }
+        .dropdown-item { padding: 10px 20px; cursor: pointer; font-size: 14px; color: #111b21; }
+        .dropdown-item:hover { background: #f5f6f6; }
+        .search-bar { background-color: #f0f2f5; padding: 7px 12px; }
+        .search-container { background: #fff; border-radius: 8px; position: relative; height: 35px; }
+        .search-container input { width: 100%; height: 100%; border: none; background: transparent; padding-left: 40px; outline: none; font-size: 14px; }
+        .search-icon { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); color: #54656f; font-size: 16px; }
+        .tabs { display: flex; background: #fff; border-bottom: 1px solid #f0f2f5; }
+        .tab { flex: 1; text-align: center; padding: 15px 0; cursor: pointer; font-size: 14px; font-weight: 500; color: #54656f; border-bottom: 3px solid transparent; }
+        .tab.active { color: #00a884; border-bottom: 3px solid #00a884; }
+        .list-container { flex-grow: 1; overflow-y: auto; }
+        .chat-item { display: flex; align-items: center; padding: 12px 15px; cursor: pointer; border-bottom: 1px solid #f0f2f5; }
+        .chat-item.active { background: #f0f2f5; }
+        .avatar { width: 49px; height: 49px; border-radius: 50%; background: #ccc; color: white; display: flex; justify-content: center; align-items: center; font-size: 20px; margin-right: 15px; flex-shrink: 0; }
+        .chat-details { flex-grow: 1; overflow: hidden; }
+        .chat-row-1 { display: flex; justify-content: space-between; margin-bottom: 3px; }
+        .chat-name { font-size: 16px; color: #111b21; }
+        .chat-time { font-size: 12px; color: #667781; }
+        .chat-row-2 { display: flex; justify-content: space-between; align-items: center; }
+        .chat-msg { font-size: 14px; color: #667781; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 200px; }
+        .unread { background: #25d366; color: white; border-radius: 50%; width: 20px; height: 20px; font-size: 12px; display: flex; justify-content: center; align-items: center; font-weight: bold; }
+        .main-chat { flex-grow: 1; display: flex; flex-direction: column; background: #efeae2; background-image: url('https://user-images.githubusercontent.com/15075759/28719144-86dc0f70-73b1-11e7-911d-60d70fcded21.png'); }
+        .chat-header { background: #f0f2f5; height: 59px; padding: 0 15px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #d1d7db; }
+        .header-info { display: flex; align-items: center; }
+        .header-avatar { width: 40px; height: 40px; border-radius: 50%; background: #ccc; margin-right: 15px; display: flex; justify-content: center; align-items: center; color: white; }
+        .header-text { display: flex; flex-direction: column; }
+        .header-name { font-size: 16px; color: #111b21; font-weight: 400; }
+        .header-status { font-size: 13px; color: #667781; }
+        .header-icons { display: flex; gap: 20px; color: #54656f; font-size: 20px; cursor: pointer; }
+        .message-area { flex-grow: 1; padding: 20px 60px; overflow-y: auto; }
+        .msg { max-width: 65%; padding: 8px 12px; border-radius: 7.5px; margin-bottom: 10px; position: relative; box-shadow: 0 1px 0.5px rgba(0,0,0,0.13); font-size: 14.2px; line-height: 19px; color: #111b21; }
+        .msg-in { background: #fff; border-top-left-radius: 0; float: left; clear: both; }
+        .msg-out { background: #d9fdd3; border-top-right-radius: 0; float: right; clear: both; }
+        .msg-time { float: right; margin-top: 8px; margin-left: 10px; font-size: 11px; color: #667781; }
+        .tick { color: #53bdeb; }
+        .input-area { background: #f0f2f5; height: 62px; padding: 10px 15px; display: flex; align-items: center; }
+        .input-icons { color: #54656f; font-size: 24px; margin: 0 10px; cursor: pointer; }
+        .msg-input { flex-grow: 1; padding: 12px; border: none; border-radius: 8px; outline: none; background: #fff; }
+        .send-btn { background: #00a884; color: white; border: none; border-radius: 50%; width: 40px; height: 40px; font-size: 18px; margin-left: 10px; cursor: pointer; }
+        
+        /* Modal for WiFi Connection */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); justify-content: center; align-items: center; z-index: 999; }
+        .modal-box { background: white; padding: 20px; border-radius: 10px; width: 90%; max-width: 500px; color: #111b21; }
+        .modal-box h3 { margin-bottom: 10px; }
+        .modal-box textarea { width: 100%; height: 100px; margin-bottom: 10px; }
+        .btn { background: #00a884; color: white; border: none; padding: 10px; border-radius: 5px; cursor: pointer; width: 100%; margin-top: 5px; }
+        .btn.red { background: #e74c3c; }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <div class="sidebar">
+            <div class="side-header">
+                <div class="profile-pic"><i class="fas fa-user"></i></div>
+                <div class="side-icons">
+                    <i class="fas fa-users"></i><i class="fas fa-circle-notch"></i><i class="fas fa-comment-alt"></i>
+                    <i class="fas fa-ellipsis-v" onclick="toggleDropdown(event)"></i>
+                    <div class="dropdown" id="dropdownMenu">
+                        <div class="dropdown-item" onclick="openModal()">📶 Connect WiFi Peer</div>
+                        <div class="dropdown-item">New Group</div><div class="dropdown-item">Settings</div>
+                    </div>
+                </div>
+            </div>
+            <div class="search-bar"><div class="search-container"><i class="fas fa-search search-icon"></i><input type="text" placeholder="Search or start new chat"></div></div>
+            <div class="tabs">
+                <div class="tab active">Chats</div><div class="tab">Status</div><div class="tab">Calls</div>
+            </div>
+            <div class="list-container" id="listContainer"></div>
+        </div>
+        <div class="main-chat">
+            <div class="chat-header">
+                <div class="header-info"><div class="header-avatar" id="headerAvatar">W</div><div class="header-text"><div class="header-name" id="headerName">Wi-Fi Peer</div><div class="header-status" id="headerStatus">Not Connected</div></div></div>
+                <div class="header-icons"><i class="fas fa-phone" onclick="startCall()" style="color:#00a884;"></i><i class="fas fa-video"></i><i class="fas fa-search"></i></div>
+            </div>
+            <div class="message-area" id="messageArea"></div>
+            <div class="input-area">
+                <i class="far fa-smile input-icons"></i>
+                <input type="text" class="msg-input" id="msgInput" placeholder="Type a message">
+                <i class="fas fa-paperclip input-icons" onclick="sendFile()" style="cursor:pointer;"></i>
+                <button class="send-btn" onclick="sendMessage()"><i class="fas fa-microphone"></i></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Connection Modal -->
+    <div class="modal" id="connModal">
+        <div class="modal-box">
+            <h3>Real WiFi Connection Setup</h3>
+            <p>Step 1: User A clicks "Create Code".</p>
+            <button class="btn" onclick="createOffer()">Create Code</button>
+            <textarea id="myCode" placeholder="Your Code (Copy and send to User B)"></textarea>
+            <p>Step 2: User B pastes code, clicks "Connect & Get Code", copies new code back to User A.</p>
+            <textarea id="theirCode" placeholder="Paste Code here"></textarea>
+            <button class="btn" onclick="acceptOffer()">Connect & Get Code</button>
+            <button class="btn red" onclick="acceptAnswer()">Finalize & Start Chat</button>
+            <button class="btn red" onclick="closeModal()">Cancel</button>
+        </div>
+    </div>
+
+    <input type="file" id="fileInput" style="display:none" onchange="sendFileData(this.files)">
+
+    <script>
+        // 25+ Random Indian Contacts with Emojis and YouTube-style text
+        const contacts = [
+            { name: "📶 Wi-Fi Peer", color: "#00a884", last: "Real Chat & Calls", time: "Now", unread: 0, online: "Not Connected", isPeer: true, msgs: [] },
+            { name: "Rahul Sharma 🔥", color: "#e74c3c", last: "🔥 Bada news hai!", time: "10:23 AM", unread: 2, online: "online", msgs: [ { from: "them", text: "🔥 Bada news hai!", time: "10:23 AM" } ] },
+            { name: "Priya Patel 😂", color: "#27ae60", last: "😂 Chalo chalein", time: "Yesterday", unread: 0, online: "last seen today at 9:45 AM", msgs: [ { from: "them", text: "😂 Chalo chalein", time: "Yesterday" } ] },
+            { name: "Mom ❤️", color: "#3498db", last: "❤️ Beta khana khaya?", time: "Yesterday", unread: 0, online: "online", msgs: [ { from: "them", text: "❤️ Beta khana khaya?", time: "Yesterday" } ] },
+            { name: "Ramesh Yadav 📺", color: "#9b59b6", last: "📺 Video dekho", time: "Sunday", unread: 1, online: "last seen yesterday at 8:00 PM", msgs: [ { from: "them", text: "📺 Video dekho", time: "Sunday" } ] },
+            { name: "Sita Devi 🎬", color: "#e67e22", last: "🎬 Movie chal rahi hai", time: "Saturday", unread: 0, online: "online", msgs: [ { from: "them", text: "🎬 Movie chal rahi hai", time: "Saturday" } ] },
+            { name: "Rohit Kumar 🎉", color: "#e91e63", last: "🎉 Party hai!", time: "Friday", unread: 3, online: "last seen at 7:30 PM", msgs: [ { from: "them", text: "🎉 Party hai!", time: "Friday" } ] },
+            { name: "Amit Singh 🐄", color: "#2980b9", last: "🐄 Bhens ka kya hua?", time: "Thursday", unread: 0, online: "online", msgs: [] },
+            { name: "Pooja Verma 🎵", color: "#f39c12", last: "🎵 Gaana suno", time: "Thursday", unread: 0, online: "last seen at 5:00 PM", msgs: [] },
+            { name: "Vikram Rathore 🏏", color: "#1abc9c", last: "🏏 Match dekha?", time: "Thursday", unread: 0, online: "online", msgs: [] },
+            { name: "Neha Gupta 💃", color: "#8e44ad", last: "💃 Aaj dance hai", time: "Wednesday", unread: 0, online: "last seen at 2:00 PM", msgs: [] },
+            { name: "Sanjay Patel 🍛", color: "#d35400", last: "🍛 Khana kha lo", time: "Wednesday", unread: 0, online: "online", msgs: [] },
+            { name: "Aisha Khan 🌟", color: "#c0392b", last: "🌟 Good night", time: "Tuesday", unread: 0, online: "last seen recently", msgs: [] },
+            { name: "Arjun Nair 🏝️", color: "#16a085", last: "🏝️ Trip plan karo", time: "Tuesday", unread: 0, online: "online", msgs: [] },
+            { name: "Sneha Reddy 🌸", color: "#2c3e50", last: "🌸 Good morning", time: "Monday", unread: 0, online: "last seen at 11:00 AM", msgs: [] },
+            { name: "Deepak Joshi 📈", color: "#7f8c8d", last: "📈 Share bade", time: "Sunday", unread: 0, online: "online", msgs: [] },
+            { name: "Kavita Devi 🥘", color: "#f1c40f", last: "🥘 Recipe bheji", time: "Sunday", unread: 0, online: "last seen at 9:00 AM", msgs: [] },
+            { name: "Mohan Das 🛕", color: "#34495e", last: "🛕 Mandir chalo", time: "Saturday", unread: 0, online: "online", msgs: [] },
+            { name: "Ritika Sharma 🧵", color: "#e74c3c", last: "🧵 Kapda sila?", time: "Saturday", unread: 0, online: "last seen at 6:00 AM", msgs: [] },
+            { name: "Farhan Ali 🎮", color: "#27ae60", last: "🎮 Game khelo", time: "Friday", unread: 0, online: "online", msgs: [] },
+            { name: "John Doe ⚽", color: "#3498db", last: "⚽ Football", time: "Friday", unread: 0, online: "last seen at 12:00 AM", msgs: [] },
+            { name: "Julia Roberts 🎸", color: "#9b59b6", last: "🎸 Guitar bajao", time: "Thursday", unread: 0, online: "online", msgs: [] },
+            { name: "Suresh Patil 🚗", color: "#2980b9", last: "🚗 Gaadi kahan?", time: "Thursday", unread: 0, online: "online", msgs: [] },
+            { name: "Anita Bai 🐔", color: "#e91e63", last: "🐔 Murgi bechni hai", time: "Wednesday", unread: 0, online: "last seen at 3:00 PM", msgs: [] },
+            { name: "Gurpreet Kaur 🍚", color: "#e67e22", last: "🍚 Chawal khao", time: "Tuesday", unread: 0, online: "online", msgs: [] },
+            { name: "Manoj Kumar 📚", color: "#9b59b6", last: "📚 Padhai karo", time: "Monday", unread: 0, online: "last seen at 8:00 PM", msgs: [] },
+            { name: "Sunita Devi 🎁", color: "#c0392b", last: "🎁 Gift mila!", time: "Sunday", unread: 0, online: "online", msgs: [] }
+        ];
+
+        let currentTab = 'chats';
+        let currentChatIndex = 0;
+        let peer = null;
+        let isPeerChat = false;
+
+        // Render
+        function renderList() {
+            const container = document.getElementById('listContainer');
+            container.innerHTML = '';
+            contacts.forEach((c, i) => {
+                let badge = c.unread > 0 ? `<div class="unread">${c.unread}</div>` : '';
+                container.innerHTML += `
+                    <div class="chat-item ${i === currentChatIndex ? 'active' : ''}" onclick="loadChat(${i})">
+                        <div class="avatar" style="background: ${c.color};">${c.name.charAt(0)}</div>
+                        <div class="chat-details">
+                            <div class="chat-row-1"><span class="chat-name">${c.name}</span><span class="chat-time">${c.time}</span></div>
+                            <div class="chat-row-2"><span class="chat-msg">${c.last}</span>${badge}</div>
+                        </div>
+                    </div>`;
+            });
+        }
+
+        // Load Chat
+        function loadChat(index) {
+            currentChatIndex = index;
+            const c = contacts[index];
+            document.getElementById('headerAvatar').innerText = c.name.charAt(0);
+            document.getElementById('headerAvatar').style.background = c.color;
+            document.getElementById('headerName').innerText = c.name;
+            document.getElementById('headerStatus').innerText = c.online;
+            
+            isPeerChat = !!c.isPeer;
+            const area = document.getElementById('messageArea');
+            area.innerHTML = "";
+            
+            // Load existing messages
+            c.msgs.forEach(m => { addMessage(m.from === 'me' ? 'out' : 'in', m.text, m.time); });
+
+            c.unread = 0;
+            renderList();
+            area.scrollTop = area.scrollHeight;
+        }
+
+        // Send Message
+        function sendMessage() {
+            const input = document.getElementById('msgInput');
+            const text = input.value.trim();
+            if (!text) return;
+            
+            const now = new Date();
+            const time = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            const c = contacts[currentChatIndex];
+
+            addMessage('out', text, time);
+            c.msgs.push({ from: "me", text: text, time: time });
+            c.last = text; c.time = "Now";
+            input.value = "";
+
+            if (isPeerChat) {
+                if (peer && peer.connected) {
+                    peer.send(JSON.stringify({ text: text, time: time }));
+                } else {
+                    alert("Connect first via 3-dot menu!");
+                    return;
+                }
+            } else {
+                // Simulate Auto Reply after 1-2 seconds
+                setTimeout(() => {
+                    const replies = [
+                        "😂 Haan bilkul!", "🔥 Achha hai!", "❤️ Dhanyawaad!", "📺 Video bhejo", 
+                        "🎬 Chalo milte hain", "👍 Theek hai", "🎉 Badhiya!", "🏏 Kal milte hain"
+                    ];
+                    const reply = replies[Math.floor(Math.random() * replies.length)];
+                    addMessage('in', reply, time);
+                    c.msgs.push({ from: "them", text: reply, time: time });
+                    c.last = reply;
+                    renderList();
+                }, 1500);
+            }
+        }
+
+        // Add Message
+        function addMessage(type, text, time) {
+            const area = document.getElementById('messageArea');
+            let tick = type === 'out' ? '<span class="tick"><i class="fas fa-check-double"></i></span>' : '';
+            area.innerHTML += `<div class="msg msg-${type}">${text}<span class="msg-time">${time} ${tick}</span></div>`;
+            area.scrollTop = area.scrollHeight;
+        }
+
+        // 3-Dot Dropdown
+        function toggleDropdown(e) { e.stopPropagation(); document.getElementById('dropdownMenu').style.display = document.getElementById('dropdownMenu').style.display === 'block' ? 'none' : 'block'; }
+        document.addEventListener('click', function() { document.getElementById('dropdownMenu').style.display = 'none'; });
+        function openModal() { document.getElementById('connModal').style.display = 'flex'; }
+        function closeModal() { document.getElementById('connModal').style.display = 'none'; }
+
+        // WebRTC Real Connection
+        function createOffer() {
+            peer = new SimplePeer({ initiator: true, trickle: false });
+            peer.on('signal', data => { document.getElementById('myCode').value = JSON.stringify(data); });
+            peer.on('connect', () => {
+                document.getElementById('headerStatus').innerText = "online";
+                document.getElementById('contactLast').innerText = "Connected!";
+                closeModal();
+            });
+            peer.on('data', data => { receiveMessage(data); });
+            peer.on('stream', stream => {
+                const audio = new Audio();
+                audio.srcObject = stream;
+                audio.play();
+            });
+        }
+
+        function acceptOffer() {
+            let offer = JSON.parse(document.getElementById('theirCode').value);
+            peer = new SimplePeer({ initiator: false, trickle: false });
+            peer.signal(offer);
+            peer.on('signal', data => { document.getElementById('myCode').value = JSON.stringify(data); });
+            peer.on('connect', () => {
+                document.getElementById('headerStatus').innerText = "online";
+                closeModal();
+            });
+            peer.on('data', data => { receiveMessage(data); });
+            peer.on('stream', stream => {
+                const audio = new Audio();
+                audio.srcObject = stream;
+                audio.play();
+            });
+        }
+
+        function acceptAnswer() {
+            let answer = JSON.parse(document.getElementById('theirCode').value);
+            peer.signal(answer);
+        }
+
+        function receiveMessage(data) {
+            const area = document.getElementById('messageArea');
+            let obj;
+            if (data instanceof ArrayBuffer) {
+                const blob = new Blob([data]);
+                const url = URL.createObjectURL(blob);
+                area.innerHTML += `<div class="msg msg-in"><a href="${url}" download="received_file">📎 File Received (Click to Open)</a><span class="msg-time">Now</span></div>`;
+            } else {
+                obj = JSON.parse(data);
+                area.innerHTML += `<div class="msg msg-in">${obj.text}<span class="msg-time">${obj.time}</span></div>`;
+            }
+            area.scrollTop = area.scrollHeight;
+        }
+
+        // File and Call
+        function sendFile() { if (!isPeerChat || !peer || !peer.connected) { alert("Connect WiFi Peer first!"); return; } document.getElementById('fileInput').click(); }
+        function sendFileData(files) {
+            const file = files[0];
+            const reader = new FileReader();
+            reader.readAsArrayBuffer(file);
+            reader.onload = () => {
+                peer.send(reader.result);
+                const area = document.getElementById('messageArea');
+                area.innerHTML += `<div class="msg msg-out">📎 File: ${file.name}<span class="msg-time">Now <span class="tick"><i class="fas fa-check-double"></i></span></span></div>`;
+                area.scrollTop = area.scrollHeight;
+            };
+        }
+
+        function startCall() { 
+            if (!isPeerChat || !peer || !peer.connected) { alert("Connect WiFi Peer first!"); return; }
+            navigator.mediaDevices.getUserMedia({ audio: true }).then(stream => {
+                peer.addStream(stream);
+                alert("Calling...");
+            }).catch(err => alert("Mic not allowed"));
+        }
+
+        // Initialize
+        renderList();
+        loadChat(0);
+    </script>
+</body>
+</html>
